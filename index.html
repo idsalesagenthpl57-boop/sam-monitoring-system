@@ -1,167 +1,189 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SAM Monitoring System</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
-header{background:#142b4a;color:white;padding:22px}
-header h2{margin:0}
-header small{display:block;margin-top:7px;color:#cbd5e1}
-.owner{font-size:12px;color:#93c5fd;margin-top:12px}
-nav{display:flex;gap:8px;padding:12px;background:white;overflow-x:auto}
-nav button{border:0;background:#e2e8f0;padding:11px 14px;border-radius:8px;white-space:nowrap}
-nav button.active{background:#2563eb;color:white}
-main{padding:16px;max-width:1100px;margin:auto}
-.page{display:none}
-.page.active{display:block}
-.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.card{background:white;padding:17px;border-radius:12px;box-shadow:0 2px 8px #0000000a}
-.card small{color:#64748b}
-.card h2{margin:9px 0 0;color:#2563eb}
-.panel{background:white;padding:16px;border-radius:12px;margin-top:15px}
-input,select{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #cbd5e1;border-radius:7px}
-.action{background:#2563eb;color:white;border:0;padding:12px 16px;border-radius:7px}
-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
-th,td{text-align:left;padding:10px;border-bottom:1px solid #e2e8f0}
-.tablewrap{overflow-x:auto}
-footer{text-align:center;color:#64748b;padding:25px;font-size:12px}
-@media(min-width:700px){.cards{grid-template-columns:repeat(4,1fr)}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAM Monitoring System</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { background: #f0f4f8; color: #333; }
+    
+    /* Header */
+    .header { background: #1e40af; color: white; padding: 20px; }
+    .header h1 { font-size: 22px; margin-bottom: 4px; }
+    .header p { font-size: 14px; opacity: 0.8; }
+    
+    /* Tab Menu */
+    .tabs { display: flex; overflow-x: auto; background: white; border-bottom: 1px solid #ddd; }
+    .tab { padding: 12px 20px; font-size: 14px; border: none; background: none; cursor: pointer; white-space: nowrap; }
+    .tab.active { background: #3b82f6; color: white; font-weight: bold; }
+    
+    /* Konten */
+    .container { padding: 16px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    
+    /* Kartu Ringkasan */
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+    .stat-card { background: white; border-radius: 8px; padding: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    .stat-label { font-size: 13px; color: #666; margin-bottom: 6px; }
+    .stat-value { font-size: 24px; font-weight: bold; color: #1e40af; }
+    
+    /* Grafik */
+    .chart-container { background: white; border-radius: 8px; padding: 16px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    .chart-title { font-size: 15px; font-weight: bold; margin-bottom: 12px; color: #333; }
+    
+    /* Indikator Performa */
+    .perf-summary { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .perf-item { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+    .perf-color { width: 14px; height: 14px; border-radius: 50%; }
+    
+    /* Form */
+    form { background: white; border-radius: 8px; padding: 16px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    form h3 { font-size: 16px; margin-bottom: 12px; }
+    input, select { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+    button.primary { background: #3b82f6; color: white; border: none; padding: 10px 20px; border-radius: 4px; font-size: 14px; cursor: pointer; }
+    button.primary:hover { background: #2563eb; }
+    
+    /* Daftar Data */
+    .sales-list { margin-top: 16px; }
+    .sales-row { display: flex; justify-content: space-between; align-items: center; background: white; padding: 12px; border-radius: 6px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .sales-info strong { font-size: 14px; }
+    .sales-info span { font-size: 12px; color: #666; }
+    .sales-actions { display: flex; align-items: center; gap: 8px; }
+    .status-badge { padding: 3px 8px; border-radius: 10px; font-size: 12px; }
+    .status-badge.aktif { background: #dcfce7; color: #166534; }
+    .status-badge.nonaktif { background: #fee2e2; color: #991b1b; }
+    .btn-edit, .btn-delete { background: none; border: none; font-size: 16px; cursor: pointer; padding: 2px 6px; }
+    
+    /* Info Sistem */
+    .info-box { background: #eff6ff; border-left: 4px solid #3b82f6; padding: 12px; border-radius: 4px; font-size: 13px; color: #1e40af; margin-top: 20px; }
+    
+    /* Sembunyikan input edit id */
+    #edit-id { display: none; }
+  </style>
 </head>
 <body>
-<header>
-<h2>SAM MONITORING SYSTEM</h2>
-<small>Sales Performance & Store Monitoring</small>
-<div class="owner">Dashboard Owner: Liran Kurniawan Gea</div>
-</header>
 
-<nav>
-<button class="active" onclick="showPage('home',this)">Dashboard</button>
-<button onclick="showPage('sales',this)">Data Sales</button>
-<button onclick="showPage('stores',this)">Database Toko</button>
-<button onclick="showPage('activity',this)">Daily Activity</button>
-<button onclick="showPage('kpi',this)">KPI Monitoring</button>
-</nav>
-
-<main>
-<section id="home" class="page active">
-<h3>Dashboard Overview</h3>
-<div class="cards">
-<div class="card"><small>Total Sales</small><h2 id="totalSales">0</h2></div>
-<div class="card"><small>Total Toko</small><h2 id="totalStores">0</h2></div>
-<div class="card"><small>Total Pitching</small><h2 id="totalPitch">0</h2></div>
-<div class="card"><small>Total Transaksi</small><h2 id="totalTrx">0</h2></div>
+<!-- HEADER -->
+<div class="header">
+  <h1>SAM MONITORING SYSTEM</h1>
+  <p>Sales Performance & Store Monitoring</p>
+  <p style="font-size:12px;margin-top:4px;">Dashboard Owner: Liran Kurniawan Gea</p>
 </div>
-<div class="panel">
-<h3>Informasi Sistem</h3>
-<p>Selamat datang di SAM Monitoring System.</p>
-<p>Gunakan menu untuk mengelola data sales, toko, aktivitas, dan KPI.</p>
+
+<!-- TAB MENU -->
+<div class="tabs">
+  <button class="tab active" data-page="dashboard">Dashboard</button>
+  <button class="tab" data-page="datasales">Data Sales</button>
+  <button class="tab" data-page="performance">Performa</button>
 </div>
-</section>
 
-<section id="sales" class="page">
-<h3>Database Sales</h3>
-<div class="panel">
-<input id="salesName" placeholder="Nama sales">
-<input id="salesStore" placeholder="Nama toko penempatan">
-<select id="salesStatus">
-<option>Aktif</option><option>Nonaktif</option>
-</select>
-<button class="action" onclick="addSales()">Tambah Sales</button>
-<div class="tablewrap"><table>
-<thead><tr><th>Nama</th><th>Toko</th><th>Status</th></tr></thead>
-<tbody id="salesTable"></tbody>
-</table></div>
+<div class="container">
+
+  <!-- ==================== HALAMAN DASHBOARD ==================== -->
+  <div id="dashboard" class="page active">
+    <h3 style="margin-bottom:12px;">Dashboard Overview</h3>
+    
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Sales</div>
+        <div class="stat-value" id="total-sales">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Toko</div>
+        <div class="stat-value" id="total-toko">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Pitching</div>
+        <div class="stat-value">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Transaksi</div>
+        <div class="stat-value">0</div>
+      </div>
+    </div>
+    
+    <div class="chart-container">
+      <div class="chart-title">Trend Penjualan</div>
+      <canvas id="sales-chart" height="180"></canvas>
+    </div>
+    
+    <div class="info-box">
+      Selamat datang di SAM Monitoring System.<br>
+      Gunakan menu untuk mengelola data sales, toko, aktivitas, dan KPI.
+    </div>
+  </div>
+
+  <!-- ==================== HALAMAN DATA SALES ==================== -->
+  <div id="datasales" class="page">
+    <h3 style="margin-bottom:12px;">Database Sales</h3>
+    
+    <form id="sales-form">
+      <input type="hidden" id="edit-id">
+      <h3 id="form-title">Tambah Sales</h3>
+      <input type="text" id="input-nama" placeholder="Nama Sales" required>
+      <input type="text" id="input-toko" placeholder="Nama Toko" required>
+      <select id="input-status">
+        <option value="Aktif">Aktif</option>
+        <option value="Nonaktif">Nonaktif</option>
+      </select>
+      <button type="submit" class="primary" id="btn-save">Tambah Sales</button>
+    </form>
+    
+    <div style="display:grid;grid-template-columns:2fr 2fr 1fr;padding:0 12px 8px 12px;font-weight:bold;font-size:13px;color:#666;">
+      <span>Nama</span><span>Toko</span><span>Status</span>
+    </div>
+    <div id="sales-list" class="sales-list">
+      <!-- Data muncul di sini -->
+    </div>
+  </div>
+
+  <!-- ==================== HALAMAN PERFORMA ==================== -->
+  <div id="performance" class="page">
+    <h3 style="margin-bottom:12px;">Indikator Performa</h3>
+    
+    <div class="chart-container">
+      <div class="chart-title">Distribusi Pencapaian</div>
+      <canvas id="performance-chart" height="200"></canvas>
+      <div id="performance-summary" class="perf-summary">
+        <!-- Muncul otomatis -->
+      </div>
+    </div>
+    
+    <div class="chart-container">
+      <div class="chart-title">Keterangan Warna</div>
+      <div class="perf-item">
+        <div class="perf-color" style="background:#ef4444"></div>
+        <div><strong>Low</strong> — Di bawah target / butuh perhatian</div>
+      </div>
+      <div class="perf-item" style="margin-top:8px;">
+        <div class="perf-color" style="background:#f59e0b"></div>
+        <div><strong>On Track</strong> — Sedang berjalan menuju target</div>
+      </div>
+      <div class="perf-item" style="margin-top:8px;">
+        <div class="perf-color" style="background:#22c55e"></div>
+        <div><strong>Achievement</strong> — Target tercapai / melebihi</div>
+      </div>
+    </div>
+  </div>
+
 </div>
-</section>
 
-<section id="stores" class="page">
-<h3>Database Toko</h3>
-<div class="panel">
-<input id="storeName" placeholder="Nama toko">
-<input id="storeLocation" placeholder="Lokasi toko">
-<select id="storeStatus">
-<option>Aktif</option><option>Zero Transaksi</option><option>Nonaktif</option>
-</select>
-<button class="action" onclick="addStore()">Tambah Toko</button>
-<div class="tablewrap"><table>
-<thead><tr><th>Nama Toko</th><th>Lokasi</th><th>Status</th></tr></thead>
-<tbody id="storeTable"></tbody>
-</table></div>
-</div>
-</section>
-
-<section id="activity" class="page">
-<h3>Daily Activity</h3>
-<div class="panel">
-<input type="date" id="reportDate">
-<input id="reportSales" placeholder="Nama sales">
-<input type="number" id="pitching" placeholder="Jumlah pitching">
-<input type="number" id="trx" placeholder="Jumlah transaksi">
-<input type="number" id="tpv" placeholder="TPV (Rupiah)">
-<button class="action" onclick="addReport()">Simpan Aktivitas</button>
-<div class="tablewrap"><table>
-<thead><tr><th>Tanggal</th><th>Sales</th><th>Pitching</th><th>TRX</th><th>TPV</th></tr></thead>
-<tbody id="reportTable"></tbody>
-</table></div>
-</div>
-</section>
-
-<section id="kpi" class="page">
-<h3>KPI Monitoring</h3>
-<div class="panel">
-<label>Target Pitching Bulanan</label>
-<input type="number" id="targetPitch" value="130">
-<label>Target Transaksi Bulanan</label>
-<input type="number" id="targetTrx" value="0">
-<button class="action" onclick="calculateKPI()">Hitung KPI</button>
-<h3 id="kpiResult">Masukkan target untuk melihat KPI.</h3>
-</div>
-</section>
-</main>
-
-<footer>© 2026 SAM Monitoring System | Liran Kurniawan Gea</footer>
-
+<script src="app.js"></script>
 <script>
-let sales=[],stores=[],reports=[];
-function showPage(id,btn){
-document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-document.getElementById(id).classList.add('active');
-document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
-btn.classList.add('active');
-}
-function addSales(){
-let n=salesName.value.trim(),s=salesStore.value.trim(),st=salesStatus.value;
-if(!n)return alert('Isi nama sales terlebih dahulu');
-sales.push({n,s,st});
-salesTable.innerHTML=sales.map(x=>`<tr><td>${x.n}</td><td>${x.s}</td><td>${x.st}</td></tr>`).join('');
-totalSales.textContent=sales.length;salesName.value='';salesStore.value='';
-}
-function addStore(){
-let n=storeName.value.trim(),l=storeLocation.value.trim(),st=storeStatus.value;
-if(!n)return alert('Isi nama toko terlebih dahulu');
-stores.push({n,l,st});
-storeTable.innerHTML=stores.map(x=>`<tr><td>${x.n}</td><td>${x.l}</td><td>${x.st}</td></tr>`).join('');
-totalStores.textContent=stores.length;storeName.value='';storeLocation.value='';
-}
-function addReport(){
-let d=reportDate.value,n=reportSales.value.trim(),p=Number(pitching.value),t=Number(trx.value),v=Number(tpv.value);
-if(!d||!n)return alert('Isi tanggal dan nama sales');
-reports.push({d,n,p,t,v});
-reportTable.innerHTML=reports.map(x=>`<tr><td>${x.d}</td><td>${x.n}</td><td>${x.p}</td><td>${x.t}</td><td>Rp ${x.v.toLocaleString('id-ID')}</td></tr>`).join('');
-totalPitch.textContent=reports.reduce((a,x)=>a+x.p,0);
-totalTrx.textContent=reports.reduce((a,x)=>a+x.t,0);
-reportSales.value='';pitching.value='';trx.value='';tpv.value='';
-}
-function calculateKPI(){
-let p=Number(targetPitch.value),t=Number(targetTrx.value);
-let ap=reports.reduce((a,x)=>a+x.p,0),at=reports.reduce((a,x)=>a+x.t,0);
-let pp=p?Math.min(ap/p*100,100):0,pt=t?Math.min(at/t*100,100):0;
-kpiResult.textContent='Pitching: '+pp.toFixed(1)+'% | Transaksi: '+pt.toFixed(1)+'%';
-}
+  // Navigasi Tab
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(tab.dataset.page).classList.add('active');
+    });
+  });
 </script>
+
 </body>
 </html>
