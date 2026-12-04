@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAM Monitoring System</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#142b4a;color:white;padding:22px}
+header h2{margin:0}
+header small{display:block;margin-top:7px;color:#cbd5e1}
+.owner{font-size:12px;color:#93c5fd;margin-top:12px}
+nav{display:flex;gap:8px;padding:12px;background:white;overflow-x:auto}
+nav button{border:0;background:#e2e8f0;padding:11px 14px;border-radius:8px;white-space:nowrap}
+nav button.active{background:#2563eb;color:white}
+main{padding:16px;max-width:1100px;margin:auto}
+.page{display:none}
+.page.active{display:block}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card{background:white;padding:17px;border-radius:12px;box-shadow:0 2px 8px #0000000a}
+.card small{color:#64748b}
+.card h2{margin:9px 0 0;color:#2563eb}
+.panel{background:white;padding:16px;border-radius:12px;margin-top:15px}
+input,select{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #cbd5e1;border-radius:7px}
+.action{background:#2563eb;color:white;border:0;padding:12px 16px;border-radius:7px}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid #e2e8f0}
+.tablewrap{overflow-x:auto}
+footer{text-align:center;color:#64748b;padding:25px;font-size:12px}
+@media(min-width:700px){.cards{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<h2>SAM MONITORING SYSTEM</h2>
+<small>Sales Performance & Store Monitoring</small>
+<div class="owner">Dashboard Owner: Liran Kurniawan Gea</div>
+</header>
+
+<nav>
+<button class="active" onclick="showPage('home',this)">Dashboard</button>
+<button onclick="showPage('sales',this)">Data Sales</button>
+<button onclick="showPage('stores',this)">Database Toko</button>
+<button onclick="showPage('activity',this)">Daily Activity</button>
+<button onclick="showPage('kpi',this)">KPI Monitoring</button>
+</nav>
+
+<main>
+<section id="home" class="page active">
+<h3>Dashboard Overview</h3>
+<div class="cards">
+<div class="card"><small>Total Sales</small><h2 id="totalSales">0</h2></div>
+<div class="card"><small>Total Toko</small><h2 id="totalStores">0</h2></div>
+<div class="card"><small>Total Pitching</small><h2 id="totalPitch">0</h2></div>
+<div class="card"><small>Total Transaksi</small><h2 id="totalTrx">0</h2></div>
+</div>
+<div class="panel">
+<h3>Informasi Sistem</h3>
+<p>Selamat datang di SAM Monitoring System.</p>
+<p>Gunakan menu untuk mengelola data sales, toko, aktivitas, dan KPI.</p>
+</div>
+</section>
+
+<section id="sales" class="page">
+<h3>Database Sales</h3>
+<div class="panel">
+<input id="salesName" placeholder="Nama sales">
+<input id="salesStore" placeholder="Nama toko penempatan">
+<select id="salesStatus">
+<option>Aktif</option><option>Nonaktif</option>
+</select>
+<button class="action" onclick="addSales()">Tambah Sales</button>
+<div class="tablewrap"><table>
+<thead><tr><th>Nama</th><th>Toko</th><th>Status</th></tr></thead>
+<tbody id="salesTable"></tbody>
+</table></div>
+</div>
+</section>
+
+<section id="stores" class="page">
+<h3>Database Toko</h3>
+<div class="panel">
+<input id="storeName" placeholder="Nama toko">
+<input id="storeLocation" placeholder="Lokasi toko">
+<select id="storeStatus">
+<option>Aktif</option><option>Zero Transaksi</option><option>Nonaktif</option>
+</select>
+<button class="action" onclick="addStore()">Tambah Toko</button>
+<div class="tablewrap"><table>
+<thead><tr><th>Nama Toko</th><th>Lokasi</th><th>Status</th></tr></thead>
+<tbody id="storeTable"></tbody>
+</table></div>
+</div>
+</section>
+
+<section id="activity" class="page">
+<h3>Daily Activity</h3>
+<div class="panel">
+<input type="date" id="reportDate">
+<input id="reportSales" placeholder="Nama sales">
+<input type="number" id="pitching" placeholder="Jumlah pitching">
+<input type="number" id="trx" placeholder="Jumlah transaksi">
+<input type="number" id="tpv" placeholder="TPV (Rupiah)">
+<button class="action" onclick="addReport()">Simpan Aktivitas</button>
+<div class="tablewrap"><table>
+<thead><tr><th>Tanggal</th><th>Sales</th><th>Pitching</th><th>TRX</th><th>TPV</th></tr></thead>
+<tbody id="reportTable"></tbody>
+</table></div>
+</div>
+</section>
+
+<section id="kpi" class="page">
+<h3>KPI Monitoring</h3>
+<div class="panel">
+<label>Target Pitching Bulanan</label>
+<input type="number" id="targetPitch" value="130">
+<label>Target Transaksi Bulanan</label>
+<input type="number" id="targetTrx" value="0">
+<button class="action" onclick="calculateKPI()">Hitung KPI</button>
+<h3 id="kpiResult">Masukkan target untuk melihat KPI.</h3>
+</div>
+</section>
+</main>
+
+<footer>© 2026 SAM Monitoring System | Liran Kurniawan Gea</footer>
+
+<script>
+let sales=[],stores=[],reports=[];
+function showPage(id,btn){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+}
+function addSales(){
+let n=salesName.value.trim(),s=salesStore.value.trim(),st=salesStatus.value;
+if(!n)return alert('Isi nama sales terlebih dahulu');
+sales.push({n,s,st});
+salesTable.innerHTML=sales.map(x=>`<tr><td>${x.n}</td><td>${x.s}</td><td>${x.st}</td></tr>`).join('');
+totalSales.textContent=sales.length;salesName.value='';salesStore.value='';
+}
+function addStore(){
+let n=storeName.value.trim(),l=storeLocation.value.trim(),st=storeStatus.value;
+if(!n)return alert('Isi nama toko terlebih dahulu');
+stores.push({n,l,st});
+storeTable.innerHTML=stores.map(x=>`<tr><td>${x.n}</td><td>${x.l}</td><td>${x.st}</td></tr>`).join('');
+totalStores.textContent=stores.length;storeName.value='';storeLocation.value='';
+}
+function addReport(){
+let d=reportDate.value,n=reportSales.value.trim(),p=Number(pitching.value),t=Number(trx.value),v=Number(tpv.value);
+if(!d||!n)return alert('Isi tanggal dan nama sales');
+reports.push({d,n,p,t,v});
+reportTable.innerHTML=reports.map(x=>`<tr><td>${x.d}</td><td>${x.n}</td><td>${x.p}</td><td>${x.t}</td><td>Rp ${x.v.toLocaleString('id-ID')}</td></tr>`).join('');
+totalPitch.textContent=reports.reduce((a,x)=>a+x.p,0);
+totalTrx.textContent=reports.reduce((a,x)=>a+x.t,0);
+reportSales.value='';pitching.value='';trx.value='';tpv.value='';
+}
+function calculateKPI(){
+let p=Number(targetPitch.value),t=Number(targetTrx.value);
+let ap=reports.reduce((a,x)=>a+x.p,0),at=reports.reduce((a,x)=>a+x.t,0);
+let pp=p?Math.min(ap/p*100,100):0,pt=t?Math.min(at/t*100,100):0;
+kpiResult.textContent='Pitching: '+pp.toFixed(1)+'% | Transaksi: '+pt.toFixed(1)+'%';
+}
+</script>
+</body>
+</html>
