@@ -1,4 +1,4 @@
-// ===== KONFIGURASI — isi nanti setelah siap Supabase =====
+=====
 const SUPABASE_URL = "https://umtvtezdmklpeltqjerx.supabase.co";
 const SUPABASE_KEY = "sb_publishable_zkeUXmXyIlrl-YcSs3XYmg_o9cDXbKh";
 // =========================================================
